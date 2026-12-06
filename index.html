@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>해로리그 내전 드래프트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+    :root{
+    --bg: #f6efe2; --bg-soft: #ece0c8; --panel: #fffaf1; --panel-2: #f6ecd8;
+    --line: #d9c7a0; --line-soft: #e8dcbe; --text: #3a2e1f; --text-dim: #6b5c47; --text-faint: #9c8b6f;
+    --gold: #b8862e; --gold-soft: #8f6a1e; --gold-dim: #f3e3c0;
+    --sea: #2f6f93; --sea-soft: #1f4f6b; --sea-dim: #dcedf5;
+    --und: #7a4f96; --und-soft: #5b3873; --und-dim: #ece1f2;
+    --danger: #b3402c; --ok: #5a7d43;
+    --radius: 10px; --shadow: 0 10px 30px rgba(120,90,40,.15);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(184,134,46,.10), transparent 60%),
+      radial-gradient(ellipse 900px 600px at 100% 0%, rgba(47,111,147,.08), transparent 55%),
+      radial-gradient(ellipse 800px 500px at 50% 110%, rgba(122,79,150,.08), transparent 55%),
+      var(--bg);
+    color:var(--text); font-family:'Inter',-apple-system,'Segoe UI',sans-serif; min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .serif{ font-family:'Cinzel',Georgia,serif; }
+  button{ font-family:inherit; cursor:pointer; }
+  input{ font-family:inherit; }
+  ::selection{ background: rgba(184,134,46,.35); }
+
+  .app{ min-height:100vh; display:flex; flex-direction:column; }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 20px; width:100%; }
+
+  /* gate */
+  .gate{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px; text-align:center; }
+  .gate-eyebrow{ color:var(--text-faint); letter-spacing:.14em; font-size:12.5px; margin-bottom:14px; }
+  .gate h1{ font-family:'Cinzel',Georgia,serif; font-weight:700; font-size:clamp(28px,5vw,44px); margin:0 0 10px; color:var(--gold-soft); letter-spacing:.02em; }
+  .gate p{ color:var(--text-dim); max-width:480px; line-height:1.6; margin:0 0 42px; font-size:15px; }
+  .pillars{ display:grid; grid-template-columns:repeat(4,minmax(140px,1fr)); gap:16px; width:100%; max-width:900px; }
+  @media (max-width:720px){ .pillars{ grid-template-columns:repeat(2,1fr); } }
+  .pillar{ background:var(--panel); border:1px solid var(--line-soft); border-radius:14px; padding:26px 16px 22px; display:flex; flex-direction:column; align-items:center; gap:12px; transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease; position:relative; overflow:hidden; }
+  .pillar:hover{ transform:translateY(-4px); box-shadow:var(--shadow); }
+  .pillar .glow{ position:absolute; inset:-40% -40% auto -40%; height:140%; opacity:.16; filter:blur(30px); pointer-events:none; }
+  .pillar-icon{ width:46px; height:46px; position:relative; z-index:1; }
+  .pillar-name{ font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:16.5px; position:relative; z-index:1; }
+  .pillar-sub{ font-size:12px; color:var(--text-faint); position:relative; z-index:1; }
+  .pillar.zeus{ border-color:rgba(214,173,72,.35); } .pillar.zeus .glow{ background:var(--gold); }
+  .pillar.poseidon{ border-color:rgba(61,132,184,.35); } .pillar.poseidon .glow{ background:var(--sea); }
+  .pillar.hades{ border-color:rgba(138,94,201,.35); } .pillar.hades .glow{ background:var(--und); }
+  .pillar.admin{ border-color:rgba(255,255,255,.16); } .pillar.admin .glow{ background:#ffffff; }
+  .pillar.zeus:hover{ border-color:var(--gold); } .pillar.poseidon:hover{ border-color:var(--sea); } .pillar.hades:hover{ border-color:var(--und); } .pillar.admin:hover{ border-color:#fff; }
+
+  /* pin modal */
+  .pin-title{ font-family:'Cinzel',Georgia,serif; font-size:18px; margin:8px 0 4px; }
+  .pin-input{ width:140px; margin:14px auto 4px; display:block; text-align:center; letter-spacing:8px; font-size:22px; background:var(--panel); border:1px solid var(--line-soft); border-radius:10px; padding:10px 0; color:var(--text); }
+  .pin-input:focus{ outline:none; border-color:var(--gold); }
+
+  /* topbar */
+  .topbar{ position:sticky; top:0; z-index:40; background:rgba(10,13,22,.86); backdrop-filter:blur(10px); border-bottom:1px solid var(--line-soft); }
+  .topbar-inner{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{ width:26px; height:26px; color:var(--gold-soft); }
+  .brand-name{ font-family:'Cinzel',Georgia,serif; font-weight:700; font-size:16.5px; letter-spacing:.02em; }
+  .role-chip{ display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line-soft); padding:6px 12px 6px 8px; border-radius:999px; font-size:13px; color:var(--text-dim); }
+  .role-dot{ width:9px; height:9px; border-radius:50%; }
+  .role-chip button{ background:none; border:none; color:var(--text-faint); font-size:12px; text-decoration:underline; padding:0; margin-left:4px; }
+
+  /* turn alert banner */
+    .turn-alert{ background:linear-gradient(90deg, rgba(184,134,46,.22), rgba(184,134,46,.08)); border:1px solid var(--gold); border-radius:12px; padding:12px 18px; display:flex; align-items:center; gap:10px; margin:14px 0 0; animation:pulseGlow 1.6s ease-in-out infinite; }
+  @keyframes pulseGlow{ 0%,100%{ box-shadow:0 0 0 0 rgba(184,134,46,.35);} 50%{ box-shadow:0 0 0 8px rgba(184,134,46,0);} }
+  .turn-alert b{ color:var(--gold-soft); font-family:'Cinzel',Georgia,serif; }
+
+  /* status */
+  .status{ padding:18px 0 6px; }
+  .status-card{ background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line-soft); border-radius:14px; padding:18px 22px; display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  .status-left{ display:flex; align-items:center; gap:16px; }
+  .status-turn-badge{ width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .status-turn-badge svg{ width:26px; height:26px; }
+  .status-title{ font-size:12px; color:var(--text-faint); letter-spacing:.08em; margin-bottom:3px; }
+  .status-team{ font-family:'Cinzel',Georgia,serif; font-weight:700; font-size:21px; }
+  .status-meta{ display:flex; gap:22px; }
+  .status-meta-item{ text-align:right; }
+  .status-meta-num{ font-family:'Cinzel',Georgia,serif; font-size:19px; font-weight:600; }
+  .status-meta-label{ font-size:11.5px; color:var(--text-faint); margin-top:2px; }
+  .progress-track{ height:5px; border-radius:4px; background:var(--line-soft); margin-top:14px; overflow:hidden; }
+  .progress-fill{ height:100%; background:linear-gradient(90deg, var(--sea), var(--gold), var(--und)); border-radius:4px; transition:width .4s ease; }
+  .coach-round-note{ text-align:center; color:var(--gold-soft); font-size:12.5px; padding:10px 0 2px; }
+
+  .predraft{ text-align:center; padding:10px 10px 4px; }
+  .predraft-btn{ background:var(--gold); color:#211a08; border:none; padding:13px 26px; border-radius:10px; font-weight:700; font-size:14.5px; letter-spacing:.02em; }
+  .predraft-btn:hover{ background:var(--gold-soft); }
+
+  /* chooser phase */
+  .chooser-list{ display:flex; flex-direction:column; gap:10px; max-width:460px; margin:16px auto 0; }
+  .chooser-row{ display:flex; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line-soft); border-radius:10px; padding:11px 16px; }
+  .chooser-row.current{ border-color:var(--gold); background:var(--gold-dim); }
+  .chooser-pos-btns{ display:flex; gap:8px; justify-content:center; margin-top:16px; }
+  .pos-choice-btn{ background:var(--panel); border:1px solid var(--line-soft); color:var(--text); padding:12px 20px; border-radius:10px; font-size:14px; font-weight:600; }
+  .pos-choice-btn:hover{ border-color:var(--gold); color:var(--gold-soft); }
+
+  .order-reveal{ display:flex; justify-content:center; gap:14px; margin-top:16px; flex-wrap:wrap; }
+  .order-slot{ background:var(--panel); border:1px solid var(--line-soft); border-radius:10px; padding:10px 18px; font-size:14px; display:flex; align-items:center; gap:8px; }
+    .order-slot b{ font-family:'Cinzel',Georgia,serif; }
+  .order-slot.spinning{ animation: slotFlicker .09s linear infinite; }
+  @keyframes slotFlicker{ 0%{ transform:scale(1); opacity:1;} 50%{ transform:scale(1.05); opacity:.8;} 100%{ transform:scale(1); opacity:1;} }
+
+  /* teams row */
+  .teams-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; padding:16px 0; }
+  @media (max-width:760px){ .teams-row{ grid-template-columns:1fr; } }
+  .team-card{ background:var(--panel); border:1px solid var(--line-soft); border-radius:12px; padding:16px 18px; transition:box-shadow .2s ease, border-color .2s ease; cursor:pointer; }
+  .team-card:hover{ border-color:var(--line); }
+  .team-card.active{ box-shadow:0 0 0 2px var(--tc), 0 0 24px -6px var(--tc); }
+  .team-card-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .team-card-name{ display:flex; align-items:center; gap:9px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:16px; }
+  .team-card-icon{ width:22px; height:22px; }
+  .team-card-count{ font-size:13px; color:var(--text-dim); }
+  .team-pos-bar{ display:flex; gap:5px; height:6px; border-radius:4px; overflow:hidden; background:var(--line-soft); margin-bottom:10px; }
+  .team-pos-legend{ display:flex; gap:9px; flex-wrap:wrap; font-size:11px; color:var(--text-faint); }
+  .team-pos-legend span b{ color:var(--text-dim); }
+
+  /* tabs */
+  .tabs{ display:flex; gap:8px; padding:6px 0 16px; overflow-x:auto; }
+  .tab{ background:var(--panel); border:1px solid var(--line-soft); color:var(--text-dim); padding:9px 16px; border-radius:999px; font-size:13.5px; white-space:nowrap; display:flex; align-items:center; gap:7px; }
+  .tab b{ color:var(--text-faint); font-weight:600; font-size:12px; }
+  .tab.active{ background:var(--gold-dim); border-color:var(--gold); color:var(--gold-soft); }
+  .tab.active b{ color:var(--gold-soft); }
+  .tab.locked{ opacity:.35; cursor:not-allowed; }
+
+  /* grid & cards */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(258px,1fr)); gap:14px; padding-bottom:60px; }
+  .card{ background:var(--panel); border:1px solid var(--line-soft); border-radius:12px; padding:16px 16px 14px; position:relative; transition:border-color .15s ease, transform .12s ease; display:flex; flex-direction:column; gap:10px; }
+  .card.pickable{ cursor:pointer; }
+  .card.pickable:hover{ border-color:var(--gold); transform:translateY(-2px); }
+  .card.drafted{ opacity:.5; }
+  .card-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .card-name{ font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:17px; }
+  .card-name.flagged{ color:var(--danger); }
+  .flag-tag{ font-size:10px; color:var(--danger); border:1px solid var(--danger); border-radius:5px; padding:1px 6px; margin-left:6px; vertical-align:middle; }
+  .flag-toggle{ background:none; border:1px solid var(--line-soft); color:var(--text-faint); border-radius:7px; width:26px; height:26px; font-size:12px; flex-shrink:0; }
+  .flag-toggle.on{ border-color:var(--danger); color:var(--danger); }
+  .pos-chip{ font-size:11px; padding:3px 9px; border-radius:6px; border:1px solid; white-space:nowrap; }
+  .prefs{ font-size:12px; color:var(--text-faint); display:flex; gap:10px; flex-wrap:wrap; }
+  .prefs span b{ color:var(--text-dim); font-weight:500; }
+  .card-text{ font-size:12.5px; line-height:1.55; color:var(--text-dim); }
+  .card-text .label{ color:var(--text-faint); font-size:11px; display:block; margin-bottom:2px; }
+  .card-note{ font-size:12px; color:var(--text-faint); font-style:italic; border-top:1px dashed var(--line-soft); padding-top:8px; margin-top:2px; }
+  .more-btn{ background:none; border:none; color:var(--sea-soft); font-size:11.5px; padding:0; text-decoration:underline; align-self:flex-start; }
+  .drafted-ribbon{ position:absolute; top:10px; right:10px; font-size:11px; padding:4px 10px; border-radius:999px; font-weight:600; display:flex; align-items:center; gap:5px; }
+  .empty-msg{ grid-column:1/-1; text-align:center; padding:50px 20px; color:var(--text-faint); font-size:14px; }
+
+  /* admin fab & panel */
+  .fab{ position:fixed; right:22px; bottom:22px; z-index:50; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:13px 18px; border-radius:999px; font-size:13.5px; font-weight:600; display:flex; align-items:center; gap:8px; box-shadow:var(--shadow); }
+  .fab:hover{ border-color:var(--gold); }
+  .overlay{ position:fixed; inset:0; background:rgba(5,6,12,.6); backdrop-filter:blur(2px); z-index:60; display:flex; align-items:flex-end; justify-content:flex-end; }
+  @media (min-width:720px){ .overlay{ align-items:stretch; } }
+  .drawer{ background:var(--bg-soft); border-left:1px solid var(--line-soft); width:100%; max-width:420px; height:100%; overflow-y:auto; padding:22px 22px 40px; }
+  @media (max-width:719px){ .drawer{ max-width:none; max-height:88vh; border-radius:16px 16px 0 0; border-left:none; border-top:1px solid var(--line-soft); } }
+  .drawer h2{ font-family:'Cinzel',Georgia,serif; font-size:19px; margin:0 0 4px; }
+  .drawer .sub{ color:var(--text-faint); font-size:12.5px; margin-bottom:20px; }
+  .drawer-close{ float:right; background:none; border:none; color:var(--text-faint); font-size:20px; line-height:1; }
+  .section{ margin-bottom:26px; }
+  .section h3{ font-size:12.5px; letter-spacing:.06em; color:var(--text-faint); margin:0 0 10px; text-transform:uppercase; }
+  .admin-btn{ width:100%; text-align:left; background:var(--panel); border:1px solid var(--line-soft); color:var(--text); padding:11px 14px; border-radius:9px; font-size:13.5px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; }
+  .admin-btn:hover{ border-color:var(--line); background:var(--panel-2); }
+  .admin-btn.danger{ color:#a13d2b; }
+  .admin-btn.danger:hover{ border-color:var(--danger); }
+  .admin-btn.toggle-on{ border-color:var(--gold); color:var(--gold-soft); background:var(--gold-dim); }
+  .pick-log{ display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto; }
+  .pick-log-item{ display:flex; align-items:center; justify-content:space-between; font-size:12.5px; background:var(--panel); border:1px solid var(--line-soft); padding:8px 10px; border-radius:8px; gap:8px; }
+  .pick-log-item button{ background:none; border:none; color:var(--text-faint); font-size:11px; text-decoration:underline; flex-shrink:0; }
+  .pick-log-item button:hover{ color:var(--danger); }
+
+  /* modal */
+  .modal-back{ position:fixed; inset:0; background:rgba(5,6,12,.65); z-index:70; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .modal{ background:var(--bg-soft); border:1px solid var(--line); border-radius:14px; padding:24px; max-width:380px; width:100%; text-align:center; }
+  .modal h3{ font-family:'Cinzel',Georgia,serif; font-size:18px; margin:6px 0 8px; }
+  .modal p{ color:var(--text-dim); font-size:13.5px; line-height:1.5; margin-bottom:20px; }
+  .modal-actions{ display:flex; gap:10px; }
+  .modal-actions button{ flex:1; padding:11px; border-radius:9px; font-size:13.5px; font-weight:600; border:1px solid var(--line-soft); background:var(--panel); color:var(--text); }
+  .modal-actions .confirm{ background:var(--gold); color:#211a08; border:none; }
+  .modal-actions .cancel:hover{ border-color:var(--line); }
+  .assign-choices{ display:flex; gap:8px; margin-bottom:16px; }
+  .assign-choices button{ flex:1; padding:12px 6px; border-radius:9px; font-size:12.5px; font-weight:600; border:1px solid var(--line-soft); background:var(--panel); color:var(--text); }
+
+  .toast{ position:fixed; top:18px; left:50%; transform:translateX(-50%); background:var(--panel-2); border:1px solid var(--line); padding:10px 18px; border-radius:999px; font-size:13px; z-index:90; box-shadow:var(--shadow); max-width:90vw; text-align:center; }
+
+  .not-turn-note{ text-align:center; color:var(--text-faint); font-size:12.5px; padding:10px 0 4px; }
+  .pass-bar{ display:flex; justify-content:center; padding:4px 0 14px; }
+    .pass-btn{ background:var(--panel-2); border:1px solid var(--danger); color:#a13d2b; padding:10px 20px; border-radius:9px; font-size:13px; font-weight:600; }
+  .pass-btn:hover{ background:rgba(224,104,90,.15); }
+
+  .finished-banner{ text-align:center; padding:20px; }
+  .finished-banner h2{ font-family:'Cinzel',Georgia,serif; color:var(--gold-soft); font-size:24px; margin-bottom:6px; }
+
+  /* final results */
+  .final-list{ max-width:640px; margin:0 auto 60px; }
+  .final-row{ display:flex; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line-soft); border-radius:9px; padding:10px 16px; margin-bottom:7px; }
+  .final-row .fname{ font-family:'Cinzel',Georgia,serif; font-size:14.5px; }
+  .final-row .fmeta{ display:flex; align-items:center; gap:10px; font-size:12px; color:var(--text-dim); }
+  .final-team-badge{ padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:600; display:flex; align-items:center; gap:5px; }
+
+  /* admin monitoring board */
+  .board-wrap{ overflow-x:auto; padding-bottom:40px; }
+  .draft-board{ width:100%; min-width:520px; border-collapse:collapse; background:var(--panel); border-radius:12px; overflow:hidden; }
+  .draft-board th, .draft-board td{ padding:10px 12px; border:1px solid var(--line-soft); font-size:12.5px; text-align:center; }
+  .draft-board thead th{ background:var(--panel-2); font-family:'Cinzel',Georgia,serif; font-size:13px; white-space:nowrap; }
+  .board-round{ font-weight:600; color:var(--text-dim); background:var(--panel-2); white-space:nowrap; }
+  .draft-board tr.coach-row .board-round{ color:var(--gold-soft); }
+  .board-cell{ color:var(--text-faint); }
+  .board-cell.filled{ font-weight:600; color:var(--text); }
+  .board-cell.passed{ font-style:italic; color:var(--danger); }
+  .board-cell.current{ background:var(--gold-dim); color:var(--gold-soft); font-weight:700; animation:pulseGlow 1.6s ease-in-out infinite; }
+  .board-toggle-row{ display:flex; justify-content:flex-end; padding:0 0 10px; }
+
+  .schedule-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; border:1px solid var(--line-soft); border-radius:9px; margin-bottom:8px; background:var(--panel); }
+  .schedule-row.confirmed{ border-color:var(--gold); background:var(--gold-dim); }
+  .schedule-game-num{ font-family:'Cinzel',Georgia,serif; font-weight:600; color:var(--text-faint); font-size:12.5px; width:50px; flex-shrink:0; }
+  .schedule-team{ flex:1; font-weight:700; font-size:14.5px; }
+  .schedule-team.away{ text-align:right; }
+  .schedule-team.home{ text-align:left; }
+  .schedule-vs{ color:var(--text-faint); font-size:11px; width:28px; text-align:center; flex-shrink:0; }
+  .schedule-row.spinning-row .schedule-team{ animation: slotFlicker .09s linear infinite; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* =========================================================
+   DATA
+========================================================= */
+const PLAYERS = [{"id": 1, "name": "선수01", "pos1": "외야", "pos2": "병따개", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 2, "name": "선수02", "pos1": "1B", "pos2": "DH", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "1루수"}, {"id": 3, "name": "선수03", "pos1": "유격수", "pos2": "투수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "코치", "subcategory": null}, {"id": 4, "name": "선수04", "pos1": "1B", "pos2": "3루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "1루수"}, {"id": 5, "name": "선수05", "pos1": "1루", "pos2": null, "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "1루수"}, {"id": 6, "name": "선수06", "pos1": "투수", "pos2": "외야", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 7, "name": "선수07", "pos1": "투수", "pos2": "포수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 8, "name": "선수08", "pos1": "투수", "pos2": "외야수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 9, "name": "선수09", "pos1": "1루", "pos2": "외야", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "1루수"}, {"id": 10, "name": "선수10", "pos1": "내야", "pos2": "시키는데", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "미정"}, {"id": 11, "name": "선수11", "pos1": "투수", "pos2": "외야수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 12, "name": "선수12", "pos1": "내야", "pos2": "투수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "코치", "subcategory": null}, {"id": 13, "name": "선수13", "pos1": "포수", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "포수", "subcategory": null}, {"id": 14, "name": "선수14", "pos1": "외야", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 15, "name": "선수15", "pos1": "투수", "pos2": "외야", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 16, "name": "선수16", "pos1": "투수", "pos2": "유격수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 17, "name": "선수17", "pos1": "포수", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "포수", "subcategory": null}, {"id": 18, "name": "선수18", "pos1": "외야", "pos2": "DH", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 19, "name": "선수19", "pos1": "투수", "pos2": "투수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 20, "name": "선수20", "pos1": "중견수", "pos2": null, "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "코치", "subcategory": null}, {"id": 21, "name": "선수21", "pos1": "외야", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 22, "name": "선수22", "pos1": "외야", "pos2": "중견", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 23, "name": "선수23", "pos1": "외야수", "pos2": "2루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 24, "name": "선수24", "pos1": "투수", "pos2": "외야수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 25, "name": "선수25", "pos1": "2루수", "pos2": "유격수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "2루수"}, {"id": 26, "name": "선수26", "pos1": "투수", "pos2": "2루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 27, "name": "선수27", "pos1": "내야수", "pos2": "투수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "미정"}, {"id": 28, "name": "선수28", "pos1": "포수", "pos2": "2루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "포수", "subcategory": null}, {"id": 29, "name": "선수29", "pos1": "외야수", "pos2": "투수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 30, "name": "선수30", "pos1": "외야수", "pos2": "유격수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 31, "name": "선수31", "pos1": "2루수", "pos2": "3루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "2루수"}, {"id": 32, "name": "선수32", "pos1": "3루수", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "3루수"}, {"id": 33, "name": "선수33", "pos1": "유격수", "pos2": "2루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "유격수"}, {"id": 34, "name": "선수34", "pos1": "포수", "pos2": "투수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "포수", "subcategory": null}, {"id": 35, "name": "선수35", "pos1": "포수", "pos2": "내야수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "포수", "subcategory": null}, {"id": 36, "name": "선수36", "pos1": "외야수", "pos2": "중견수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 37, "name": "선수37", "pos1": "2루수", "pos2": "외야수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "2루수"}, {"id": 38, "name": "선수38", "pos1": "투수", "pos2": "2루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 39, "name": "선수39", "pos1": "투수", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 40, "name": "선수40", "pos1": "외야수", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "외야", "subcategory": null}, {"id": 41, "name": "선수41", "pos1": "투수 ", "pos2": "3루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 42, "name": "선수42", "pos1": "투수", "pos2": "외야", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 43, "name": "선수43", "pos1": "3루수", "pos2": "2루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "3루수"}, {"id": 44, "name": "선수44", "pos1": "투수", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 45, "name": "선수45", "pos1": "투수", "pos2": "1루수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "투수", "subcategory": null}, {"id": 46, "name": "선수46", "pos1": "모름", "pos2": "모름", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "미정", "subcategory": null}, {"id": 47, "name": "선수47", "pos1": "3루수", "pos2": "포수", "pos3": null, "appeal": "샘플 어필 문구입니다", "note": null, "category": "내야", "subcategory": "3루수"}];
+
+const TEAMS = [
+  { id:'zeus', name:'제우스', color:'var(--gold)', dim:'var(--gold-dim)', hex:'#d6ad48' },
+  { id:'poseidon', name:'포세이돈', color:'var(--sea)', dim:'var(--sea-dim)', hex:'#3d84b8' },
+  { id:'hades', name:'하데스', color:'var(--und)', dim:'var(--und-dim)', hex:'#8a5ec9' },
+];
+
+const CATEGORIES = ['전체','코치','투수','포수','내야','외야','미정'];
+const TOTAL_ROUNDS = 16;
+const TOTAL_SLOTS = TOTAL_ROUNDS * 3;
+const COACH_ROUND = 1;
+const ALLOWED_LAST_ROUND_PASSES = TOTAL_SLOTS - PLAYERS.length; // 남는 슬롯만큼만 패스 허용 (보통 1)
+const STORAGE_KEY = 'haero_draft_state_v2';
+
+function teamOf(id){ return TEAMS.find(t=>t.id===id); }
+
+const ICONS = {
+  bolt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  trident: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22V9M7 4c0 2 1 3.5 2 4.5.6.6 1.6 1 3 1s2.4-.4 3-1c1-1 2-2.5 2-4.5M7 4c0-.9.5-2 1.5-2M17 4c0-.9-.5-2-1.5-2M9 6c-1.2 0-2.2.4-3 1M15 6c1.2 0 2.2.4 3 1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  flame: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22c4 0 6.5-2.6 6.5-6.2 0-3-1.8-4.9-3-6.8-.3 1.6-1.1 2.7-2 2.7-1.3 0-1-2.4-1.7-4.2C10.7 5.6 9 3.5 9 3.5c.4 2.6-.9 3.9-2 5.6C6 10.9 5.5 12.6 5.5 14.8 5.5 19 8 22 12 22Z" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  crown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Z" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.6 1Z" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+function teamIcon(teamId){ return teamId==='zeus'?ICONS.bolt : teamId==='poseidon'?ICONS.trident : ICONS.flame; }
+const POSITION_COLORS = {
+  코치: { bg:'#3a2e20', text:'#e0b98a', border:'#c98b5a' },
+  투수: { bg:'#3a2a20', text:'#e3ab84', border:'#c9855a' },
+  포수: { bg:'#20301f', text:'#a8d69a', border:'#7fa66b' },
+  내야: { bg:'#1c2a3a', text:'#a9c9ea', border:'#7ea3c9' },
+  외야: { bg:'#3a3220', text:'#e6cf94', border:'#c9a75a' },
+  미정: { bg:'#26293a', text:'#b7bcd6', border:'#8b8f9c' },
+};
+/* =========================================================
+   STATE
+========================================================= */
+let ROLE = null;
+let draftState = { chooserOrder: [], chosenPositions: {}, picks: [], flags: {} };
+let activeCategory = '전체';
+let expandedCards = new Set();
+let adminOpen = false;
+let adminAssignMode = false;
+let pendingPick = null;
+let pendingAssign = null;
+let toastMsg = null;
+let pollTimer = null;
+let lastSavedJSON = '';
+let notifiedForPickIndex = null;
+let titleFlashTimer = null;
+const ORIGINAL_TITLE = document.title;
+let audioCtx = null;
+
+function shuffleArr(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function orderArray(){
+  const cp = draftState.chosenPositions || {};
+  if(Object.keys(cp).length!==3) return [];
+  return [1,2,3].map(pos => Object.keys(cp).find(id=>cp[id]===pos));
+}
+function isChooserDrawn(){ return (draftState.chooserOrder||[]).length===3; }
+function isOrderChosen(){ return Object.keys(draftState.chosenPositions||{}).length===3; }
+function currentChooserTeam(){
+  if(!isChooserDrawn() || isOrderChosen()) return null;
+  return draftState.chooserOrder.find(id=>!(id in draftState.chosenPositions));
+}
+function seq(order){
+  const out = [];
+  for(let r=0;r<TOTAL_ROUNDS;r++){
+    const base = (r%2===0) ? order : [...order].slice().reverse();
+    out.push(...base);
+  }
+  return out;
+}
+function pickedPlayerIds(){ return new Set(draftState.picks.filter(p=>p.playerId!=null).map(p=>p.playerId)); }
+function currentPickIndex(){ return draftState.picks.length; }
+function isStarted(){ return isOrderChosen(); }
+function isFinished(){ return isStarted() && currentPickIndex()>=TOTAL_SLOTS; }
+function currentTeamId(){
+  if(!isStarted() || isFinished()) return null;
+  return seq(orderArray())[currentPickIndex()];
+}
+function currentRound(){ return Math.floor(currentPickIndex()/3)+1; }
+function isCoachRound(){ return isStarted() && !isFinished() && currentRound()===COACH_ROUND; }
+function isLastRound(){ return isStarted() && !isFinished() && currentRound()===TOTAL_ROUNDS; }
+function passesUsedInLastRound(){
+  return draftState.picks.filter(p => (Math.floor(p.pickIndex/3)+1)===TOTAL_ROUNDS && p.playerId==null).length;
+}
+function canPassNow(){ return isLastRound() && passesUsedInLastRound() < ALLOWED_LAST_ROUND_PASSES; }
+function rosterOf(teamId){
+  return draftState.picks.filter(p=>p.teamId===teamId && p.playerId!=null).map(p=>PLAYERS.find(pl=>pl.id===p.playerId)).filter(Boolean);
+}
+
+/* =========================================================
+   STORAGE
+========================================================= */
+const API_BASE = '';
+async function loadState(){
+  try{
+    const res = await fetch(API_BASE+'/api/state');
+    if(res.ok){
+      const data = await res.json();
+      lastSavedJSON = JSON.stringify(data);
+      return normalizeState(data);
+    }
+  }catch(e){}
+  return { chooserOrder: [], chosenPositions: {}, picks: [], flags: {} };
+}
+function normalizeState(s){
+  return {
+    chooserOrder: s.chooserOrder || [],
+    chosenPositions: s.chosenPositions || {},
+    picks: s.picks || [],
+    flags: s.flags || {},
+    pickStartedAt: s.pickStartedAt || null,
+    pickPausedRemainingMs: (typeof s.pickPausedRemainingMs === 'number') ? s.pickPausedRemainingMs : null,
+    timeoutsUsed: s.timeoutsUsed || {},
+    activeTimeout: s.activeTimeout || null,
+    schedule: s.schedule || null,
+  };
+}
+async function saveState(next){
+  draftState = normalizeState(next);
+  const json = JSON.stringify(draftState);
+  lastSavedJSON = json;
+  try{
+    await fetch(API_BASE+'/api/state', { method:'POST', headers:{'Content-Type':'application/json'}, body: json });
+  }
+  catch(e){ showToast('저장 중 오류가 발생했습니다. 서버 연결을 확인해주세요.'); }
+  render();
+}
+async function pollLoop(){
+  try{
+    const res = await fetch(API_BASE+'/api/state');
+    if(res.ok){
+      const text = await res.text();
+      if(text && text!==lastSavedJSON){
+        lastSavedJSON = text;
+        draftState = normalizeState(JSON.parse(text));
+        render();
+      }
+    }
+  }catch(e){}
+}
+
+function showToast(msg){
+  toastMsg = msg;
+  render();
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>{ toastMsg=null; render(); }, 2600);
+}
+
+/* =========================================================
+   TURN NOTIFICATION (sound + browser notif + tab title flash)
+========================================================= */
+function playBeep(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.35, audioCtx.currentTime+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.45);
+    o.start(); o.stop(audioCtx.currentTime+0.46);
+    setTimeout(()=>{
+      const o2 = audioCtx.createOscillator(); const g2 = audioCtx.createGain();
+      o2.frequency.value = 1180; o2.connect(g2); g2.connect(audioCtx.destination);
+      g2.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g2.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime+0.01);
+      g2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.4);
+      o2.start(); o2.stop(audioCtx.currentTime+0.41);
+    }, 180);
+  }catch(e){}
+}
+function startTitleFlash(){
+  if(titleFlashTimer) return;
+  let on=false;
+  titleFlashTimer = setInterval(()=>{ document.title = on? ORIGINAL_TITLE : '🔔 내 차례입니다!'; on=!on; }, 900);
+}
+function stopTitleFlash(){
+  if(titleFlashTimer){ clearInterval(titleFlashTimer); titleFlashTimer=null; document.title=ORIGINAL_TITLE; }
+}
+function maybeNotifyTurn(){
+  if(!(ROLE==='zeus'||ROLE==='poseidon'||ROLE==='hades')) return;
+  if(!isStarted() || isFinished()){ stopTitleFlash(); return; }
+  if(currentTeamId()!==ROLE){ stopTitleFlash(); return; }
+  const idx = currentPickIndex();
+  if(notifiedForPickIndex===idx) return;
+  notifiedForPickIndex = idx;
+  playBeep();
+  startTitleFlash();
+  try{
+    if('Notification' in window && window.Notification && Notification.permission==='granted'){
+      new Notification('내 차례입니다!', { body:'해로리그 드래프트에서 선수를 선택해주세요.' });
+    }
+  }catch(e){}
+}
+
+/* =========================================================
+   ACTIONS
+========================================================= */
+async function drawChooserOrder(){
+  const fresh = await loadState();
+  if(fresh.picks.length>0){ showToast('이미 드래프트가 진행되어 순번을 다시 추첨할 수 없습니다.'); return; }
+  const shuffled = shuffleArr(TEAMS.map(t=>t.id));
+  await saveState({ ...fresh, chooserOrder: shuffled, chosenPositions: {}, picks: [] });
+  showToast('순번 추첨 완료! 각 팀이 원하는 드래프트 순위를 골라주세요.');
+}
+async function chooseDraftPosition(teamId, pos){
+  const fresh = await loadState();
+  const active = fresh.chooserOrder.find(id=>!(id in fresh.chosenPositions));
+  if(active!==teamId) return;
+  if(Object.values(fresh.chosenPositions).includes(pos)) return;
+  const chosen = { ...fresh.chosenPositions, [teamId]: pos };
+  const remainingTeams = fresh.chooserOrder.filter(id=>!(id in chosen));
+  const remainingPositions = [1,2,3].filter(p=>!Object.values(chosen).includes(p));
+  if(remainingTeams.length===1 && remainingPositions.length===1){
+    chosen[remainingTeams[0]] = remainingPositions[0];
+  }
+  const justCompleted = Object.keys(chosen).length===3;
+  await saveState({ ...fresh, chosenPositions: chosen, ...(justCompleted ? { pickStartedAt: Date.now(), pickPausedRemainingMs: null } : {}) });
+}
+async function doPick(playerId){
+  const fresh = await loadState();
+  const team = seq(orderArray_from(fresh))[fresh.picks.length];
+  const next = { ...fresh, picks: [...fresh.picks, { pickIndex: fresh.picks.length, teamId: team, playerId }], activeTimeout: null, pickStartedAt: Date.now(), pickPausedRemainingMs: null };
+  await saveState(next);
+}
+function orderArray_from(state){
+  const cp = state.chosenPositions || {};
+  if(Object.keys(cp).length!==3) return [];
+  return [1,2,3].map(pos => Object.keys(cp).find(id=>cp[id]===pos));
+}
+async function doPass(){
+  const fresh = await loadState();
+  const team = seq(orderArray_from(fresh))[fresh.picks.length];
+  const next = { ...fresh, picks: [...fresh.picks, { pickIndex: fresh.picks.length, teamId: team, playerId: null }], activeTimeout: null, pickStartedAt: Date.now(), pickPausedRemainingMs: null };
+  await saveState(next);
+}
+async function adminAssignTo(playerId, teamId){
+  const fresh = await loadState();
+  const next = { ...fresh, picks: [...fresh.picks, { pickIndex: fresh.picks.length, teamId, playerId }], activeTimeout: null, pickStartedAt: Date.now(), pickPausedRemainingMs: null };
+  await saveState(next);
+  showToast(`관리자가 ${teamOf(teamId).name} 팀에 직접 배정했습니다.`);
+}
+async function undoLast(){
+  const fresh = await loadState();
+  if(fresh.picks.length===0) return;
+  await saveState({ ...fresh, picks: fresh.picks.slice(0,-1), pickStartedAt: Date.now(), pickPausedRemainingMs: null });
+  showToast('마지막 픽을 취소했습니다.');
+}
+async function undoToIndex(idx){
+  const fresh = await loadState();
+  await saveState({ ...fresh, picks: fresh.picks.slice(0, idx), pickStartedAt: Date.now(), pickPausedRemainingMs: null });
+  showToast('해당 시점으로 되돌렸습니다.');
+}
+async function resetAll(){
+  orderDrawDisplay = null;
+  await saveState({ chooserOrder: [], chosenPositions: {}, picks: [], flags: {}, timeoutsUsed: {}, activeTimeout: null });
+  showToast('드래프트가 초기화되었습니다.');
+}
+async function toggleFlag(playerId){
+  const fresh = await loadState();
+  const flags = { ...fresh.flags };
+  if(flags[playerId]) delete flags[playerId]; else flags[playerId] = true;
+  await saveState({ ...fresh, flags });
+}
+
+let scheduleModalOpen = false;
+let scheduleAnimating = false;
+let scheduleDisplay = null;
+let scheduleFinal = null;
+let scheduleRevealIndex = -1;
+let scheduleConfirming = false;
+let scheduleTimer = null;
+
+function shuffledPairSchedule(){
+  const ids = TEAMS.map(t=>t.id);
+  const pairs = [[ids[0],ids[1]],[ids[0],ids[2]],[ids[1],ids[2]]];
+  const order = shuffleArr(pairs);
+  const round1 = order.map(pair=>{
+    const swap = Math.random()<0.5;
+    return swap ? { away: pair[1], home: pair[0] } : { away: pair[0], home: pair[1] };
+  });
+  const round2 = round1.map(g=>({ away: g.home, home: g.away }));
+  return [...round1, ...round2];
+}
+function renderScheduleRowsHTML(display, revealIndex){
+  return (display||[]).map((g,i)=>{
+    const away = teamOf(g.away), home = teamOf(g.home);
+    const confirmed = i<=revealIndex;
+    const spinning = !confirmed && scheduleAnimating;
+    return `<div class="schedule-row ${confirmed?'confirmed':(spinning?'spinning-row':'')}">
+      <span class="schedule-game-num">${i+1}경기</span>
+      <span class="schedule-team away" style="color:${away.color}">${away.name}</span>
+      <span class="schedule-vs">vs</span>
+      <span class="schedule-team home" style="color:${home.color}">${home.name}</span>
+    </div>`;
+  }).join('');
+}
+function openScheduleModal(){
+  scheduleModalOpen = true;
+  if(!draftState.schedule) startScheduleAnimation();
+  else render();
+}
+function closeScheduleModal(){
+  scheduleModalOpen = false;
+  stopScheduleAnimation();
+  render();
+}
+function startScheduleAnimation(){
+  scheduleAnimating = true;
+  scheduleConfirming = false;
+  scheduleFinal = null;
+  scheduleRevealIndex = -1;
+  scheduleDisplay = shuffledPairSchedule();
+  render();
+  scheduleTimer = setInterval(()=>{
+    const fresh = shuffledPairSchedule();
+    for(let i=0;i<scheduleDisplay.length;i++){
+      if(i>scheduleRevealIndex) scheduleDisplay[i] = fresh[i];
+    }
+    updateScheduleSlotsDOM();
+  }, 90);
+}
+function stopScheduleAnimation(){
+  if(scheduleTimer){ clearInterval(scheduleTimer); scheduleTimer=null; }
+  scheduleAnimating = false;
+}
+function updateScheduleSlotsDOM(){
+  const el = document.getElementById('scheduleSlots');
+  if(!el || !scheduleDisplay) return;
+  el.innerHTML = renderScheduleRowsHTML(scheduleDisplay, scheduleRevealIndex);
+}
+function scheduleSleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+async function confirmSchedule(){
+  if(!scheduleAnimating || scheduleConfirming) return;
+  scheduleConfirming = true;
+  scheduleFinal = scheduleDisplay.slice();
+  await revealNextRow();
+}
+async function revealNextRow(){
+  scheduleRevealIndex++;
+  scheduleDisplay[scheduleRevealIndex] = scheduleFinal[scheduleRevealIndex];
+  render();
+  if(scheduleRevealIndex < scheduleFinal.length-1){
+    await scheduleSleep(550);
+    await revealNextRow();
+  } else {
+    await scheduleSleep(400);
+    stopScheduleAnimation();
+    scheduleConfirming = false;
+    draftState = { ...draftState, schedule: scheduleFinal };
+    render();
+    showToast('경기 일정이 확정되었습니다!');
+    const fresh = await loadState();
+    await saveState({ ...fresh, schedule: scheduleFinal });
+  }
+}
+function renderScheduleModal(){
+  if(!scheduleModalOpen) return '';
+  let body;
+  if(scheduleAnimating){
+    body = `
+      <div id="scheduleSlots">${renderScheduleRowsHTML(scheduleDisplay, scheduleRevealIndex)}</div>
+      ${!scheduleConfirming ? `<button class="predraft-btn" onclick="confirmSchedule()">✅ 경기 확정</button>` : `<div style="text-align:center; color:var(--text-faint); font-size:12.5px;">순서대로 확정 중...</div>`}
+    `;
+  } else if(draftState.schedule){
+    body = `<div>${renderScheduleRowsHTML(draftState.schedule, draftState.schedule.length-1)}</div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button class="admin-btn" style="width:auto; margin:0;" onclick="startScheduleAnimation()">🔄 다시 편성</button>
+      </div>`;
+  } else {
+    body = `<button class="predraft-btn" onclick="startScheduleAnimation()">🎲 경기 일정 편성 시작</button>`;
+  }
+  return `
+  <div class="modal-back" style="z-index:85;">
+    <div class="modal" style="max-width:440px; position:relative;">
+      <button onclick="closeScheduleModal()" style="position:absolute; top:10px; right:12px; background:none; border:none; font-size:22px; color:var(--text-faint); cursor:pointer; line-height:1;">&times;</button>
+      <h3 style="text-align:center;">📅 경기 일정 편성</h3>
+      <p style="text-align:center; margin-bottom:14px;">왼쪽 원정(Away) · 오른쪽 홈(Home) — 총 6경기, 세 팀이 두 번씩 맞붙고 홈/원정 한 번씩</p>
+      ${body}
+    </div>
+  </div>`;
+}
+
+const TIMEOUT_LIMIT = 2;
+const TIMEOUT_DURATION_MS = 2 * 60 * 1000;
+const PICK_CLOCK_DURATION_MS = 60 * 1000;
+let adminTimeoutTimer = null;
+let pickClockTimer = null;
+
+async function requestTimeout(){
+  if(!(ROLE==='zeus'||ROLE==='poseidon'||ROLE==='hades')) return;
+  const fresh = await loadState();
+  const freshTeam = seq(orderArray_from(fresh))[fresh.picks.length];
+  if(freshTeam!==ROLE){ showToast('지금은 당신 팀의 차례가 아닙니다.'); return; }
+  if(fresh.activeTimeout){ showToast('이미 타임이 진행 중입니다.'); return; }
+  const used = (fresh.timeoutsUsed && fresh.timeoutsUsed[ROLE]) || 0;
+  if(used>=TIMEOUT_LIMIT){ showToast('타임을 모두 사용했습니다.'); return; }
+  const timeoutsUsed = { ...(fresh.timeoutsUsed||{}), [ROLE]: used+1 };
+  const elapsed = fresh.pickStartedAt ? (Date.now() - fresh.pickStartedAt) : 0;
+  const remainingMs = Math.max(0, PICK_CLOCK_DURATION_MS - elapsed);
+  await saveState({ ...fresh, timeoutsUsed, activeTimeout: { teamId: ROLE, startedAt: Date.now(), count: used+1 }, pickPausedRemainingMs: remainingMs });
+  showToast('타임을 요청했습니다.');
+}
+
+function buildResumePatch(fresh){
+  const remaining = (typeof fresh.pickPausedRemainingMs === 'number') ? fresh.pickPausedRemainingMs : PICK_CLOCK_DURATION_MS;
+  const resumedStartedAt = Date.now() - (PICK_CLOCK_DURATION_MS - remaining);
+  return { activeTimeout: null, pickStartedAt: resumedStartedAt, pickPausedRemainingMs: null };
+}
+async function endTimeoutNow(){
+  if(ROLE!=='admin') return;
+  const fresh = await loadState();
+  if(!fresh.activeTimeout) return;
+  await saveState({ ...fresh, ...buildResumePatch(fresh) });
+  showToast('타임을 종료했습니다.');
+}
+let autoEndingTimeout = false;
+async function maybeAutoEndTimeout(){
+  if(!draftState.activeTimeout || autoEndingTimeout) return;
+  const elapsed = Date.now() - draftState.activeTimeout.startedAt;
+  if(elapsed < TIMEOUT_DURATION_MS) return;
+  autoEndingTimeout = true;
+  try{
+    const fresh = await loadState();
+    if(fresh.activeTimeout && fresh.activeTimeout.startedAt===draftState.activeTimeout.startedAt){
+      await saveState({ ...fresh, ...buildResumePatch(fresh) });
+    }
+  } finally {
+    autoEndingTimeout = false;
+  }
+}
+
+function stopAdminTimeoutTimer(){
+  if(adminTimeoutTimer){ clearInterval(adminTimeoutTimer); adminTimeoutTimer=null; }
+}
+function updateAdminTimeoutDOM(){
+  const el = document.getElementById('adminTimeoutClock');
+  if(!el || !draftState.activeTimeout){ stopAdminTimeoutTimer(); return; }
+  const elapsed = Date.now() - draftState.activeTimeout.startedAt;
+  const remain = Math.max(0, Math.min(TIMEOUT_DURATION_MS, TIMEOUT_DURATION_MS - elapsed));
+  const mm = Math.floor(remain/60000);
+  const ss = Math.floor((remain%60000)/1000);
+  el.textContent = `${mm}:${ss.toString().padStart(2,'0')}`;
+}
+function maybeManageAdminTimer(){
+  if(ROLE!=='admin' || !draftState.activeTimeout){ stopAdminTimeoutTimer(); return; }
+  if(adminTimeoutTimer) return;
+  updateAdminTimeoutDOM();
+  adminTimeoutTimer = setInterval(updateAdminTimeoutDOM, 1000);
+}
+
+function stopPickClockTimer(){
+  if(pickClockTimer){ clearInterval(pickClockTimer); pickClockTimer=null; }
+}
+function updatePickClockDOM(){
+  const el = document.getElementById('pickClockDisplay');
+  if(!el || !draftState.pickStartedAt){ stopPickClockTimer(); return; }
+  const elapsed = Date.now() - draftState.pickStartedAt;
+  const remain = Math.max(0, Math.min(PICK_CLOCK_DURATION_MS, PICK_CLOCK_DURATION_MS - elapsed));
+  const mm = Math.floor(remain/60000);
+  const ss = Math.floor((remain%60000)/1000);
+  el.textContent = `⏱ ${mm}:${ss.toString().padStart(2,'0')}`;
+}
+function maybeManagePickClock(){
+  if(!isStarted() || isFinished() || !draftState.pickStartedAt || draftState.activeTimeout){ stopPickClockTimer(); return; }
+  updatePickClockDOM();
+  if(pickClockTimer) return;
+  pickClockTimer = setInterval(updatePickClockDOM, 1000);
+}
+function renderPickClock(){
+  if(!isStarted() || isFinished() || !draftState.pickStartedAt || draftState.activeTimeout) return '';
+  return `<div class="wrap" style="text-align:center; padding:2px 0 4px;">
+    <span id="pickClockDisplay" style="font-family:'Cinzel',Georgia,serif; font-weight:700; font-size:16px; color:var(--gold-soft);">⏱ 1:00</span>
+  </div>`;
+}
+
+function renderAdminTimeoutBanner(){
+  if(ROLE!=='admin' || !draftState.activeTimeout) return '';
+  const t = teamOf(draftState.activeTimeout.teamId);
+  const count = draftState.activeTimeout.count || 1;
+  return `
+  <div class="modal-back" style="z-index:80;">
+    <div class="modal" style="border-color:${t.color}; position:relative;">
+      <button onclick="endTimeoutNow()" style="position:absolute; top:10px; right:12px; background:none; border:none; font-size:22px; color:var(--text-faint); cursor:pointer; line-height:1;">&times;</button>
+      <div style="color:${t.color}; display:flex; justify-content:center; margin-bottom:6px;"><div style="width:38px;height:38px;">${teamIcon(t.id)}</div></div>
+      <h3 style="color:${t.color};">${t.name} 팀 타임 사용 중</h3>
+      <p style="margin-bottom:4px;">${count}번째 타임 (최대 ${TIMEOUT_LIMIT}회 중)</p>
+      <div id="adminTimeoutClock" style="font-family:'Cinzel',Georgia,serif; font-weight:800; font-size:48px; color:${t.color}; margin:14px 0 6px;">2:00</div>
+      <p style="font-size:12px;">선수를 지명하거나 패스하면 자동으로 닫힙니다. (X를 누르면 관리자가 바로 종료할 수 있어요)</p>
+    </div>
+  </div>`;
+}
+
+
+
+function renderTimeoutButton(){
+  if(!(ROLE==='zeus'||ROLE==='poseidon'||ROLE==='hades')) return '';
+  if(!isStarted() || isFinished()) return '';
+  if(currentTeamId()!==ROLE) return '';
+  if(draftState.activeTimeout) return `<div class="wrap"><div class="not-turn-note">⏱️ 타임 사용 중입니다...</div></div>`;
+  const used = (draftState.timeoutsUsed && draftState.timeoutsUsed[ROLE]) || 0;
+  const remaining = TIMEOUT_LIMIT - used;
+  if(remaining<=0) return '';
+  return `<div class="wrap"><div class="pass-bar"><button class="pass-btn" style="border-color:var(--gold); color:var(--gold-soft);" onclick="requestTimeout()">⏱️ 타임 요청 (남은 횟수 ${remaining}회)</button></div></div>`;
+}
+
+/* =========================================================
+   RENDER: role gate + pin modal
+========================================================= */
+function renderGate(){
+  return `
+  <div class="gate">
+    <div class="gate-eyebrow serif">HAERO LEAGUE · 2026</div>
+    <h1>해로리그 내전 드래프트</h1>
+    <p>제우스, 포세이돈, 하데스 세 감독이 선수들을 두고 벌이는 스네이크 드래프트. 들어갈 자격으로 접속해주세요.</p>
+    <div class="pillars">
+      <button class="pillar zeus" onclick="setRole('zeus')"><div class="glow"></div><div class="pillar-icon" style="color:var(--gold)">${ICONS.bolt}</div><div class="pillar-name" style="color:var(--gold-soft)">제우스</div><div class="pillar-sub">감독 접속</div></button>
+      <button class="pillar poseidon" onclick="setRole('poseidon')"><div class="glow"></div><div class="pillar-icon" style="color:var(--sea)">${ICONS.trident}</div><div class="pillar-name" style="color:var(--sea-soft)">포세이돈</div><div class="pillar-sub">감독 접속</div></button>
+      <button class="pillar hades" onclick="setRole('hades')"><div class="glow"></div><div class="pillar-icon" style="color:var(--und)">${ICONS.flame}</div><div class="pillar-name" style="color:var(--und-soft)">하데스</div><div class="pillar-sub">감독 접속</div></button>
+      <button class="pillar admin" onclick="setRole('admin')"><div class="glow"></div><div class="pillar-icon" style="color:#fff">${ICONS.crown}</div><div class="pillar-name">총책임자</div><div class="pillar-sub">관리자 접속</div></button>
+    </div>
+  </div>
+  `;
+}
+function setRole(role){
+  ROLE = role;
+  render();
+}
+function exitRole(){ ROLE = null; adminOpen=false; stopTitleFlash(); render(); }
+
+/* =========================================================
+   RENDER: top bar & turn alert
+========================================================= */
+function renderTopbar(){
+  const roleLabel = ROLE==='admin' ? '총책임자' : teamOf(ROLE).name;
+  const roleColorVar = ROLE==='admin' ? '#fff' : teamOf(ROLE).hex;
+  return `
+  <div class="topbar"><div class="wrap topbar-inner">
+    <div class="brand"><div class="brand-mark">${ICONS.crown}</div><div class="brand-name">해로리그 드래프트</div></div>
+    <div class="role-chip"><span class="role-dot" style="background:${roleColorVar}"></span>${roleLabel}로 접속 중<button onclick="exitRole()">역할 변경</button></div>
+  </div></div>`;
+}
+function renderTurnAlert(){
+  if(!(ROLE==='zeus'||ROLE==='poseidon'||ROLE==='hades')) return '';
+  if(!isStarted() || isFinished()) return '';
+  if(currentTeamId()!==ROLE) return '';
+  return `<div class="wrap"><div class="turn-alert">🔔 <b>지금 당신의 차례입니다!</b> 아래에서 선수를 선택해주세요.</div></div>`;
+}
+
+/* =========================================================
+   RENDER: pre-draft chooser phase & status
+========================================================= */
+function renderPreDraft(){
+  if(!isChooserDrawn()){
+    return `
+    <div class="wrap status"><div class="status-card" style="justify-content:center; flex-direction:column; gap:10px;">
+      <div class="predraft">
+        <div style="color:var(--text-dim); font-size:13.5px; margin-bottom:12px;">아직 드래프트 순번이 정해지지 않았습니다.</div>
+                ${ROLE==='admin' ? renderOrderDrawAdmin() : `<div style="color:var(--text-faint); font-size:12.5px;">총책임자가 순번을 추첨할 때까지 기다려주세요.</div>`}
+      </div>
+    </div></div>`;
+  }
+  if(!isOrderChosen()){
+    const active = currentChooserTeam();
+    const takenPositions = Object.values(draftState.chosenPositions);
+    const myTurnToChoose = (ROLE===active) || ROLE==='admin';
+    return `
+    <div class="wrap status"><div class="status-card" style="flex-direction:column; gap:6px;">
+      <div style="color:var(--text-dim); font-size:13px; text-align:center;">드래프트 순번 선택 중 — 각 팀이 원하는 드래프트 순위(1·2·3순위)를 직접 고릅니다</div>
+      <div class="chooser-list">
+        ${draftState.chooserOrder.map((id,i)=>{
+          const t = teamOf(id);
+          const done = id in draftState.chosenPositions;
+          return `<div class="chooser-row ${active===id?'current':''}">
+            <span style="color:${t.color}">${i+1}순위 선택권 · ${t.name}</span>
+            <span style="color:var(--text-faint); font-size:12.5px;">${done ? `${draftState.chosenPositions[id]}순위 드래프트로 확정` : (active===id ? '선택 중...' : '대기')}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      ${active ? `
+        <div style="text-align:center; margin-top:6px; font-size:13px; color:${teamOf(active).color}">${teamOf(active).name} 팀, 원하는 드래프트 순위를 고르세요</div>
+        ${myTurnToChoose ? `
+        <div class="chooser-pos-btns">
+          ${[1,2,3].filter(p=>!takenPositions.includes(p)).map(p=>`<button class="pos-choice-btn" onclick="chooseDraftPosition('${active}', ${p})">${p}순위</button>`).join('')}
+        </div>` : `<div class="not-turn-note">해당 팀 감독의 선택을 기다리고 있습니다.</div>`}
+      ` : ''}
+    </div></div>`;
+  }
+  return '';
+}
+
+function renderStatus(){
+  if(!isOrderChosen()) return renderPreDraft();
+  if(isFinished()){
+    return `
+    <div class="wrap status"><div class="status-card finished-banner" style="flex-direction:column;">
+      <h2>드래프트 완료!</h2>
+      <div style="color:var(--text-dim); font-size:13.5px;">총 ${draftState.picks.filter(p=>p.playerId!=null).length}명의 선수가 지명되었습니다.</div>
+    </div></div>`;
+  }
+  const team = teamOf(currentTeamId());
+  const pct = Math.round((currentPickIndex()/TOTAL_SLOTS)*100);
+  return `
+  <div class="wrap status">
+    <div class="status-card">
+      <div class="status-left">
+        <div class="status-turn-badge" style="background:${team.dim}; color:${team.color}; border:2px solid ${team.color}">${teamIcon(team.id)}</div>
+        <div><div class="status-title">현재 차례</div><div class="status-team" style="color:${team.color}">${team.name}</div></div>
+      </div>
+      <div class="status-meta">
+        <div class="status-meta-item"><div class="status-meta-num">${currentRound()} / ${TOTAL_ROUNDS}</div><div class="status-meta-label">라운드</div></div>
+        <div class="status-meta-item"><div class="status-meta-num">${currentPickIndex()+1} / ${TOTAL_SLOTS}</div><div class="status-meta-label">전체 픽</div></div>
+        <div class="status-meta-item"><div class="status-meta-num">${PLAYERS.length - pickedPlayerIds().size}</div><div class="status-meta-label">남은 인원</div></div>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    ${ isCoachRound() ? `<div class="coach-round-note">🏅 1라운드는 코치 지명 라운드입니다 — 각 팀은 코치 1명씩만 지명할 수 있어요.</div>` : '' }
+    ${ isLastRound() ? `<div class="not-turn-note">마지막 라운드입니다 — 남은 인원 수에 맞춰 이번 라운드에서 총 ${ALLOWED_LAST_ROUND_PASSES}팀만 패스할 수 있어요.</div>` : '' }
+  </div>`;
+}
+
+/* =========================================================
+   RENDER: team scoreboard
+========================================================= */
+function renderTeamsRow(){
+  if(!isOrderChosen()) return '';
+  return `<div class="wrap"><div class="teams-row">
+    ${TEAMS.map(t=>{
+      const roster = rosterOf(t.id);
+      const cats = {코치:0,투수:0,포수:0,내야:0,외야:0,미정:0};
+      roster.forEach(p=>cats[p.category]++);
+      const segColors = { 코치:'#c98b5a', 투수:'#c9855a', 포수:'#7fa66b', 내야:'#7ea3c9', 외야:'#c9a75a', 미정:'#8b8f9c' };
+      const bar = Object.entries(cats).map(([k,v])=> v>0 ? `<div style="flex:${v}; background:${segColors[k]}"></div>` : '').join('');
+      const isActive = currentTeamId()===t.id;
+      return `
+      <div class="team-card ${isActive?'active':''}" style="--tc:${t.hex}" onclick="openTeamRoster('${t.id}')">
+        <div class="team-card-head">
+          <div class="team-card-name" style="color:${t.color}"><span class="team-card-icon">${teamIcon(t.id)}</span>${t.name}</div>
+          <div class="team-card-count">${roster.length}명</div>
+        </div>
+        <div class="team-pos-bar">${bar || `<div style="flex:1;background:var(--line-soft)"></div>`}</div>
+        <div class="team-pos-legend"><span>코치 <b>${cats.코치}</b></span><span>투수 <b>${cats.투수}</b></span><span>포수 <b>${cats.포수}</b></span><span>내야 <b>${cats.내야}</b></span><span>외야 <b>${cats.외야}</b></span></div>
+      </div>`;
+    }).join('')}
+  </div></div>`;
+}
+let rosterModalTeam = null;
+let adminBoardView = false;
+let showFinalModal = false;
+let autoShownFinal = false;
+let orderDrawAnimating = false;
+let orderDrawDisplay = null;
+let orderDrawTimer = null;
+
+function startOrderDrawAnimation(){
+  if(draftState.picks.length>0){ showToast('이미 드래프트가 진행되어 순번을 다시 추첨할 수 없습니다.'); return; }
+  orderDrawAnimating = true;
+  orderDrawDisplay = shuffleArr(TEAMS.map(t=>t.id));
+  render();
+  orderDrawTimer = setInterval(()=>{
+    orderDrawDisplay = shuffleArr(TEAMS.map(t=>t.id));
+    updateOrderDrawSlotsDOM();
+  }, 90);
+}
+function updateOrderDrawSlotsDOM(){
+  const el = document.getElementById('orderDrawSlots');
+  if(!el || !orderDrawDisplay) return;
+  el.innerHTML = orderDrawDisplay.map((id,i)=>{
+    const t = teamOf(id);
+    return `<span class="order-slot spinning" style="border-color:${t.color}; color:${t.color}"><b>${i+1}순위</b>&nbsp;${t.name}</span>`;
+  }).join('');
+}
+let confirmingOrder = false;
+async function confirmOrderDraw(){
+  if(!orderDrawAnimating || !orderDrawDisplay || confirmingOrder) return;
+  confirmingOrder = true;
+  clearInterval(orderDrawTimer);
+  orderDrawTimer = null;
+  orderDrawAnimating = false;
+  const result = orderDrawDisplay;
+  orderDrawDisplay = null;
+  render(); // 서버 응답 기다리지 않고 화면부터 즉시 전환 (버튼도 사라짐)
+  const fresh = await loadState();
+  await saveState({ ...fresh, chooserOrder: result, chosenPositions: {}, picks: [] });
+  confirmingOrder = false;
+  showToast('드래프트 순번이 확정되었습니다! 각 팀이 원하는 드래프트 순위를 골라주세요.');
+} 
+function renderOrderDrawAdmin(){
+  if(orderDrawAnimating){
+    const display = orderDrawDisplay || [];
+    return `
+      <div class="order-reveal" id="orderDrawSlots" style="margin-bottom:16px;">
+        ${display.map((id,i)=>{
+          const t = teamOf(id);
+          return `<span class="order-slot spinning" style="border-color:${t.color}; color:${t.color}"><b>${i+1}순위</b>&nbsp;${t.name}</span>`;
+        }).join('')}
+      </div>
+      <button class="predraft-btn" onclick="confirmOrderDraw()">✅ 지금 이 순번으로 확정!</button>
+    `;
+  }
+  return `<button class="predraft-btn" onclick="startOrderDrawAnimation()">🎲 드래프트 순번 추첨 시작</button>`;
+}
+function openTeamRoster(teamId){ rosterModalTeam = teamId; render(); }
+function closeRosterModal(){ rosterModalTeam = null; render(); }
+
+/* =========================================================
+   RENDER: tabs + grid
+========================================================= */
+function effectiveCategory(){
+  if(isCoachRound()) return '코치';
+  return activeCategory;
+}
+function renderTabs(){
+  if(!isOrderChosen() || isFinished()) return '';
+  const drafted = pickedPlayerIds();
+  const counts = {}; CATEGORIES.forEach(c=>counts[c]=0);
+  PLAYERS.forEach(p=>{ if(!drafted.has(p.id)){ counts['전체']++; counts[p.category]++; } });
+  const locked = isCoachRound();
+  return `<div class="wrap"><div class="tabs">
+    ${CATEGORIES.map(c=>{
+      const isLockedTab = locked && c!=='코치' && c!=='전체';
+      return `<button class="tab ${effectiveCategory()===c?'active':''} ${isLockedTab?'locked':''}" onclick="setCategory('${c}')">${c} <b>${counts[c]}</b></button>`;
+    }).join('')}
+  </div></div>`;
+}
+function setCategory(c){
+  if(isCoachRound() && c!=='코치' && c!=='전체'){ showToast('1라운드는 코치만 지명할 수 있어요.'); return; }
+  activeCategory=c; render();
+}
+
+function truncate(str, n){ if(!str) return ''; return str.length>n ? str.slice(0,n)+'…' : str; }
+
+function renderCard(p){
+  const drafted = pickedPlayerIds();
+  const isDrafted = drafted.has(p.id);
+  const draftedPick = isDrafted ? draftState.picks.find(pk=>pk.playerId===p.id) : null;
+  const roundLocked = isCoachRound() && p.category!=='코치';
+  const canPick = !isDrafted && isStarted() && !isFinished() && !roundLocked && ((ROLE===currentTeamId()) || (ROLE==='admin' && adminAssignMode));
+  const expanded = expandedCards.has(p.id);
+  const appealLong = p.appeal && p.appeal.length>70;
+  const appealShown = expanded ? p.appeal : truncate(p.appeal,70);
+  const isFlagged = !!draftState.flags[p.id];
+
+  const clickAttr = canPick ? `onclick="handleCardClick(${p.id})"` : '';
+  const ribbon = isDrafted && draftedPick ? (()=>{
+    const t = teamOf(draftedPick.teamId);
+    return `<div class="drafted-ribbon" style="background:${t.dim}; color:${t.color}; border:1px solid ${t.color}">${teamIcon(t.id)} ${t.name}</div>`;
+  })() : (ROLE==='admin' ? `<button class="flag-toggle ${isFlagged?'on':''}" onclick="event.stopPropagation(); toggleFlag(${p.id})" title="중복/경고 표시">🚩</button>` : '');
+
+  return `
+  <div class="card ${canPick?'pickable':''} ${isDrafted?'drafted':''}" ${clickAttr}>
+    ${ribbon}
+    <div class="card-top">
+      <div class="card-name ${isFlagged?'flagged':''}">${p.name}${isFlagged?'<span class="flag-tag">중복</span>':''}${p.category==='코치'?' 🏅':''}</div>
+    </div>
+        <div><span class="pos-chip" style="background:${POSITION_COLORS[p.category].bg}; color:${POSITION_COLORS[p.category].text}; border-color:${POSITION_COLORS[p.category].border}">${p.pos1 ? p.pos1.trim() : '미정'}</span></div>
+    <div class="prefs">
+      ${p.pos2 ? `<span><b>2지망</b> ${p.pos2}</span>`:''}
+      ${p.pos3 ? `<span><b>3지망</b> ${p.pos3}</span>`:''}
+    </div>
+    ${p.appeal ? `<div class="card-text"><span class="label">감독님께 어필</span>${appealShown}${appealLong ? `<button class="more-btn" onclick="event.stopPropagation(); toggleExpand(${p.id})">${expanded?'접기':'더보기'}</button>`:''}</div>` : ''}
+    ${p.note ? `<div class="card-note">${p.note}</div>` : ''}
+  </div>`;
+}
+function toggleExpand(id){ expandedCards.has(id) ? expandedCards.delete(id) : expandedCards.add(id); render(); }
+
+function renderGrid(){
+  if(!isOrderChosen()) return '';
+    if(isFinished()) return `<div class="wrap"><div style="text-align:center; padding:40px 0;"><button class="predraft-btn" onclick="showFinalModal=true; render();">🏆 최종 결과 다시 보기</button></div></div>`;
+  const drafted = pickedPlayerIds();
+  const cat = effectiveCategory();
+  let list = PLAYERS.filter(p => cat==='전체' || p.category===cat);
+  list = [...list].sort((a,b)=> (drafted.has(a.id)?1:0) - (drafted.has(b.id)?1:0));
+  if(list.length===0){
+    return `<div class="wrap"><div class="grid"><div class="empty-msg">해당 카테고리에 선수가 없습니다.</div></div></div>`;
+  }
+  return `<div class="wrap"><div class="grid">${list.map(renderCard).join('')}</div></div>`;
+}
+
+function handleCardClick(playerId){
+  if(ROLE==='admin' && adminAssignMode){ pendingAssign = { playerId }; render(); return; }
+  pendingPick = { playerId };
+  render();
+}
+
+/* =========================================================
+   RENDER: final results (가나다순)
+========================================================= */
+function renderFinalResults(){
+  return TEAMS.map(t=>{
+    const roster = rosterOf(t.id).slice().sort((a,b)=> a.name.localeCompare(b.name, 'ko'));
+    return `<div style="margin-bottom:26px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--line-soft);">
+        <span style="width:20px; height:20px; color:${t.color}">${teamIcon(t.id)}</span>
+        <span class="serif" style="color:${t.color}; font-size:15px; font-weight:600;">${t.name} (${roster.length}명)</span>
+      </div>
+      ${roster.map(p=>`<div class="final-row"><div class="fname">${p.name}${p.category==='코치'?' 🏅':''}</div><div class="fmeta">${p.category}</div></div>`).join('')}
+    </div>`;
+  }).join('');
+}
+function renderFinalModal(){
+  if(!showFinalModal) return '';
+  return `
+  <div class="modal-back" onclick="if(event.target===this){showFinalModal=false; render();}">
+    <div class="modal" style="max-width:480px; text-align:left; max-height:80vh; overflow-y:auto;">
+      <h3 style="text-align:center;">🏆 드래프트 최종 결과</h3>
+      <div class="final-list" style="margin:16px 0 0;">${renderFinalResults()}</div>
+      <div class="modal-actions" style="margin-top:16px;"><button class="cancel" onclick="showFinalModal=false; render();">닫기</button></div>
+    </div>
+  </div>`;
+}
+
+function renderBoardToggle(){
+  if(ROLE!=='admin' || !isOrderChosen()) return '';
+  return `<div class="wrap board-toggle-row">
+    <button class="admin-btn" style="width:auto; margin:0;" onclick="adminBoardView=!adminBoardView; render();">
+      ${adminBoardView ? '🃏 선수 카드로 보기' : '📋 전체 드래프트 보드 보기'}
+    </button>
+  </div>`;
+}
+function renderAdminBoard(){
+  const cols = isOrderChosen() ? orderArray() : TEAMS.map(t=>t.id);
+  const rows = [];
+  for(let r=1; r<=TOTAL_ROUNDS; r++){
+    rows.push(r);
+  }
+  return `<div class="wrap"><div class="board-wrap">
+    <table class="draft-board">
+      <thead><tr>
+        <th>라운드</th>
+        ${cols.map(id=>{ const t=teamOf(id); return `<th style="color:${t.color}">${t.name}</th>`; }).join('')}
+      </tr></thead>
+      <tbody>
+        ${rows.map(r=>{
+          const isCoach = r===COACH_ROUND;
+          const cells = cols.map(teamId=>{
+            const pick = draftState.picks.find(p => (Math.floor(p.pickIndex/3)+1)===r && p.teamId===teamId);
+            const isCurrent = !isFinished() && isOrderChosen() && currentRound()===r && currentTeamId()===teamId;
+            if(pick){
+              if(pick.playerId==null){
+                return `<td class="board-cell passed">패스</td>`;
+              }
+              const p = PLAYERS.find(pl=>pl.id===pick.playerId);
+              return `<td class="board-cell filled">${p ? p.name : '?'}${p && p.category==='코치' ? ' 🏅' : ''}</td>`;
+            }
+            return `<td class="board-cell ${isCurrent?'current':''}">${isCurrent ? '선택 중' : '—'}</td>`;
+          }).join('');
+          return `<tr class="${isCoach?'coach-row':''}"><td class="board-round">${r}${isCoach?' 🏅':''}</td>${cells}</tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div></div>`;
+}
+
+/* =========================================================
+   RENDER: pick / assign confirm modals
+========================================================= */
+function renderPickModal(){
+  if(!pendingPick) return '';
+  const p = PLAYERS.find(pl=>pl.id===pendingPick.playerId);
+  const team = teamOf(ROLE);
+  return `
+  <div class="modal-back" onclick="if(event.target===this){pendingPick=null;render();}">
+    <div class="modal">
+      <div style="color:${team.color}; display:flex; justify-content:center; margin-bottom:4px;"><div style="width:34px;height:34px;">${teamIcon(team.id)}</div></div>
+      <h3>${p.name} 선수를 지명할까요?</h3>
+      <p>${team.name} 팀 ${currentRound()}라운드 픽으로 확정됩니다. 확정 후에는 총책임자만 되돌릴 수 있어요.</p>
+      <div class="modal-actions">
+        <button class="cancel" onclick="pendingPick=null; render();">취소</button>
+        <button class="confirm" onclick="confirmPick()">지명 확정</button>
+      </div>
+    </div>
+  </div>`;
+}
+async function confirmPick(){
+  const id = pendingPick.playerId;
+  pendingPick = null;
+  await doPick(id);
+  showToast('지명이 완료되었습니다.');
+}
+function renderAssignModal(){
+  if(!pendingAssign) return '';
+  const p = PLAYERS.find(pl=>pl.id===pendingAssign.playerId);
+  return `
+  <div class="modal-back" onclick="if(event.target===this){pendingAssign=null;render();}">
+    <div class="modal">
+      <h3>${p.name} 선수를 어느 팀에 배정할까요?</h3>
+      <p>관리자 직접 배정 모드입니다. 현재 드래프트 순서와 무관하게 배정되며, 픽 1개를 소모합니다.</p>
+      <div class="assign-choices">
+        ${TEAMS.map(t=>`<button style="color:${t.color}" onclick="confirmAssign('${t.id}')">${t.name}</button>`).join('')}
+      </div>
+      <div class="modal-actions"><button class="cancel" onclick="pendingAssign=null; render();">취소</button></div>
+    </div>
+  </div>`;
+}
+async function confirmAssign(teamId){
+  const id = pendingAssign.playerId;
+  pendingAssign = null;
+  await adminAssignTo(id, teamId);
+}
+
+/* =========================================================
+   RENDER: pass bar / turn note
+========================================================= */
+function renderPassBar(){
+  if(!isOrderChosen() || isFinished()) return '';
+  if(!canPassNow()) return '';
+  if(ROLE!==currentTeamId()) return '';
+  return `<div class="wrap"><div class="pass-bar"><button class="pass-btn" onclick="doPass()">이번 픽 패스하기</button></div></div>`;
+}
+function renderTurnNote(){
+  if(!isOrderChosen() || isFinished()) return '';
+  if(ROLE==='admin') return `<div class="wrap"><div class="not-turn-note">관리자는 지명할 수 없습니다. 필요 시 아래 관리자 패널에서 '직접 배정 모드'를 켜주세요.</div></div>`;
+  if(ROLE!==currentTeamId()) return `<div class="wrap"><div class="not-turn-note">지금은 ${teamOf(currentTeamId()).name} 팀의 차례입니다. 잠시만 기다려주세요.</div></div>`;
+  return '';
+}
+
+/* =========================================================
+   RENDER: team roster modal
+========================================================= */
+function renderRosterModal(){
+  if(!rosterModalTeam) return '';
+  const t = teamOf(rosterModalTeam);
+  const roster = rosterOf(t.id);
+  return `
+  <div class="modal-back" onclick="if(event.target===this){closeRosterModal();}">
+    <div class="modal" style="max-width:420px; text-align:left;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <div style="width:30px;height:30px; color:${t.color}">${teamIcon(t.id)}</div>
+        <h3 style="margin:0; color:${t.color}">${t.name} 로스터 (${roster.length}명)</h3>
+      </div>
+      ${roster.length===0 ? `<p>아직 지명한 선수가 없습니다.</p>` : `
+      <div class="pick-log" style="max-height:360px;">
+        ${roster.map(p=>`<div class="pick-log-item"><span>${p.name}${p.category==='코치'?' 🏅':''} <span style="color:var(--text-faint)">· ${p.category}</span></span></div>`).join('')}
+      </div>`}
+      <div class="modal-actions" style="margin-top:16px;"><button class="cancel" onclick="closeRosterModal()">닫기</button></div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   RENDER: admin fab + drawer
+========================================================= */
+function renderAdminFab(){
+  if(ROLE!=='admin') return '';
+  return `<button class="fab" onclick="adminOpen=true; render();"><span style="width:16px;height:16px;display:inline-flex">${ICONS.gear}</span> 관리자 패널</button>`;
+}
+function renderAdminDrawer(){
+  if(!adminOpen) return '';
+  const log = draftState.picks.map((pk,i)=>{
+    const p = pk.playerId!=null ? PLAYERS.find(pl=>pl.id===pk.playerId) : null;
+    const t = teamOf(pk.teamId);
+    const label = p ? `${p.name}` : `(패스)`;
+    return `<div class="pick-log-item">
+      <span style="color:${t.color}">#${i+1} ${t.name}</span>
+      <span>${label}</span>
+      <button onclick="undoToIndex(${i})">이전으로</button>
+    </div>`;
+  }).reverse().join('') || `<div style="color:var(--text-faint); font-size:12.5px;">아직 기록이 없습니다.</div>`;
+
+  return `
+  <div class="overlay" onclick="if(event.target===this){adminOpen=false; render();}">
+    <div class="drawer">
+      <button class="drawer-close" onclick="adminOpen=false; render();">&times;</button>
+      <h2>관리자 패널</h2>
+      <div class="sub">총책임자 전용 · 순번 추첨, 되돌리기, 직접 배정, 표시</div>
+
+      <div class="section">
+        <h3>드래프트 순번</h3>
+        ${!isChooserDrawn()
+          ? `<button class="admin-btn" onclick="adminOpen=false; startOrderDrawAnimation();">🎲 순번 추첨 시작</button>`
+          : (!isOrderChosen()
+            ? `<div style="font-size:12.5px; color:var(--text-dim);">각 팀이 원하는 드래프트 순위를 고르는 중입니다. (${Object.keys(draftState.chosenPositions).length}/3 완료)</div>
+               <button class="admin-btn" style="margin-top:8px;" onclick="adminOpen=false; startOrderDrawAnimation();">🎲 순번 다시 추첨</button>`
+            : `<div style="font-size:12.5px; color:var(--text-dim); margin-bottom:8px;">${orderArray().map((id,i)=>`${i+1}. ${teamOf(id).name}`).join(' → ')}</div>
+               ${draftState.picks.length===0 ? `<button class="admin-btn" onclick="adminOpen=false; startOrderDrawAnimation();">🎲 순번 다시 추첨</button>` : `<div style="font-size:11.5px; color:var(--text-faint)">이미 픽이 진행되어 다시 추첨할 수 없습니다. 다시 하려면 전체 초기화를 먼저 해주세요.</div>`}`
+          )
+        }
+      </div>
+
+      <div class="section">
+        <h3>직접 배정 모드</h3>
+        <button class="admin-btn ${adminAssignMode?'toggle-on':''}" onclick="adminAssignMode=!adminAssignMode; render();">
+          ${adminAssignMode ? '켜짐 — 카드 클릭 시 팀 선택' : '꺼짐 — 켜면 순서 무관하게 직접 배정 가능'}
+        </button>
+      </div>
+
+      <div class="section">
+        <h3>되돌리기</h3>
+        <button class="admin-btn" onclick="undoLast()">마지막 픽 1개 취소</button>
+        <button class="admin-btn danger" onclick="if(confirm('정말 전체 드래프트를 초기화할까요? 모든 기록이 사라집니다.')) resetAll();">전체 드래프트 초기화</button>
+      </div>
+
+      <div class="section">
+        <h3>경기 일정 편성</h3>
+        <button class="admin-btn" onclick="adminOpen=false; openScheduleModal();">📅 경기 일정 편성${draftState.schedule ? ' (편성됨 · 보기)' : ' 시작'}</button>
+      </div>
+
+      <div class="section">
+        <h3>중복/경고 표시</h3>
+        <div style="font-size:11.5px; color:var(--text-faint); margin-bottom:8px;">선수 카드 우측 상단의 🚩 버튼을 눌러 이름을 빨간색으로 표시할 수 있어요.</div>
+      </div>
+
+      <div class="section">
+        <h3>픽 기록 (${draftState.picks.length}/${TOTAL_SLOTS})</h3>
+        <div class="pick-log">${log}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   ROOT RENDER
+========================================================= */
+function render(){
+  if(isFinished() && !autoShownFinal){ autoShownFinal = true; showFinalModal = true; }
+  const root = document.getElementById('root');
+  if(!ROLE){
+    root.innerHTML = `<div class="app">${renderGate()}</div>`;
+    return;
+  }
+      root.innerHTML = `
+    <div class="app">
+      ${renderTopbar()}
+      ${renderTurnAlert()}
+      ${renderStatus()}
+      ${renderPickClock()}
+      ${renderTeamsRow()}
+      ${renderTurnNote()}
+      ${renderTimeoutButton()}
+      ${renderPassBar()}
+      ${renderBoardToggle()}
+      ${(ROLE==='admin' && adminBoardView && isOrderChosen()) ? renderAdminBoard() : `${renderTabs()}${renderGrid()}`}
+    </div>
+    ${renderAdminTimeoutBanner()}
+    ${renderAdminFab()}
+    ${renderAdminDrawer()}
+    ${renderPickModal()}
+    ${renderAssignModal()}
+    ${renderRosterModal()}
+    ${renderFinalModal()}
+    ${renderScheduleModal()}
+    ${toastMsg ? `<div class="toast">${toastMsg}</div>` : ''}
+  `;
+  maybeNotifyTurn();
+  try{ maybeManageAdminTimer(); }catch(e){}
+  try{ maybeManagePickClock(); }catch(e){}
+  try{ maybeAutoEndTimeout(); }catch(e){}
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+(async function init(){
+  draftState = await loadState();
+  render();
+  pollTimer = setInterval(pollLoop, 2500);
+})();
+</script>
+</body>
+</html>
